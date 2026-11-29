@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Queue;
@@ -25,36 +26,38 @@ public class ProcesadorPagos {
     private final Queue<Pago> colaPagos = new ArrayDeque<>();
     private final List<Pago> historialPagos = new ArrayList<>();
     private final Set<String> ticketsEnCola = new HashSet<>();
-
-    private final GestorTickets tickets;
-    private final CalculadoraTarifa calculadora;
+    private final HashMap<String, Ticket> ticketsPorQR = new HashMap<>();
     private final ConfiguracionSistema config;
     private final Random random;
     private int contadorPagos = 0;
 
-    public ProcesadorPagos(GestorTickets tickets, CalculadoraTarifa calculadora, ConfiguracionSistema config) {
-        this(tickets, calculadora, config, new Random());
+
+    public ProcesadorPagos(List<Ticket> ticketsIniciales, ConfiguracionSistema config) {
+        this(ticketsIniciales, config, new Random());
     }
 
 
-    public ProcesadorPagos(GestorTickets tickets, CalculadoraTarifa calculadora,
-                           ConfiguracionSistema config, Random random) {
-        if (tickets == null || calculadora == null || config == null || random == null) {
-            throw new IllegalArgumentException("GestorTickets, CalculadoraTarifa, configuración y Random son obligatorios.");
+    public ProcesadorPagos(List<Ticket> ticketsIniciales, ConfiguracionSistema config, Random random) {
+        if (ticketsIniciales == null || config == null || random == null) {
+            throw new IllegalArgumentException("Lista de tickets, configuración y Random son obligatorios.");
         }
-        this.tickets = tickets;
-        this.calculadora = calculadora;
         this.config = config;
         this.random = random;
+        for (Ticket ticket : ticketsIniciales) {
+            if (ticket.getCodigoQR() != null) {
+                ticketsPorQR.put(ticket.getCodigoQR(), ticket);
+            }
+        }
     }
-
 
     public synchronized Pago solicitarPago(String codigoQR) {
         if (codigoQR == null || codigoQR.isBlank()) {
             throw new IllegalArgumentException("Ingrese un código QR para solicitar el pago.");
         }
         String qr = codigoQR.trim();
-        Ticket ticket = tickets.buscarPorCodigoQR(qr);
+
+        Ticket ticket = ticketsPorQR.get(qr);   // [NUEVO]
+
         if (ticket == null) {
             throw new IllegalArgumentException("No existe un ticket activo con el código QR " + qr + ".");
         }
@@ -66,7 +69,8 @@ public class ProcesadorPagos {
             throw new IllegalStateException("El ticket " + ticket.getId() + " ya tiene un pago pendiente en la cola.");
         }
 
-        double monto = calculadora.calcularMonto(ticket, LocalDateTime.now());
+        double monto = calcularMonto(ticket, LocalDateTime.now());   // [NUEVO]
+
         Pago pago = new Pago(String.format("PAG-%04d", ++contadorPagos), ticket, monto);
         colaPagos.offer(pago);
         ticketsEnCola.add(ticket.getId());
@@ -78,7 +82,7 @@ public class ProcesadorPagos {
         if (pago == null) {
             return null;
         }
-        // El ticket pudo cerrarse mientras esperaba en cola (p. ej. salida manual)
+
         if (pago.getTicket().getEstado() != EstadoTicket.ACTIVO) {
             pago.setEstado(EstadoPago.RECHAZADO);
             cerrarPago(pago);
@@ -93,9 +97,9 @@ public class ProcesadorPagos {
             confirmarPago(pago);
             cerrarPago(pago);
         } else if (pago.getIntentos() < MAX_INTENTOS) {
-            colaPagos.offer(pago); // reintento: vuelve al final de la cola
+            colaPagos.offer(pago);
         } else {
-            cerrarPago(pago); // fallo definitivo
+            cerrarPago(pago);
         }
         return pago;
     }
@@ -106,7 +110,6 @@ public class ProcesadorPagos {
         }
         return EstadoPago.APROBADO;
     }
-
 
     public synchronized void confirmarPago(Pago p) {
         if (p == null) {
@@ -128,7 +131,6 @@ public class ProcesadorPagos {
         return colaPagos.size();
     }
 
-
     public synchronized double calcularEsperaPromedio() {
         if (colaPagos.isEmpty()) {
             return 0.0;
@@ -140,7 +142,6 @@ public class ProcesadorPagos {
         }
         return totalSegundos / colaPagos.size();
     }
-
 
     public synchronized List<Pago> getColaPendiente() {
         return new ArrayList<>(colaPagos);
@@ -157,5 +158,11 @@ public class ProcesadorPagos {
     private void cerrarPago(Pago pago) {
         historialPagos.add(pago);
         ticketsEnCola.remove(pago.getTicket().getId());
+    }
+
+    private double calcularMonto(Ticket ticket, LocalDateTime ahora) {
+        long minutos = Duration.between(ticket.getHoraIngreso(), ahora).toMinutes();
+        long fracciones = (long) Math.ceil(minutos / (double) config.getMinutosFraccion());
+        return fracciones * config.getTarifaPorFraccion();
     }
 }
