@@ -158,3 +158,4 @@ public class ProcesadorPagos {
         historialPagos.add(pago);
         ticketsEnCola.remove(pago.getTicket().getId());
     }
+}

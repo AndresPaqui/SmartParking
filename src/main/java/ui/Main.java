@@ -7,16 +7,7 @@ import main.java.model.ResultadoSalida;
 import main.java.model.Ticket;
 import main.java.service.ControlSalida;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -27,6 +18,9 @@ import java.time.format.DateTimeFormatter;
 public class Main {
     private static final DateTimeFormatter FORMATO_FECHA =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private JPanel principal;
+    private JTabbedPane tabbedPane1;
+    private JPanel panelSalida;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
