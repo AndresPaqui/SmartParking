@@ -21,6 +21,21 @@ public class Main {
     private JPanel principal;
     private JTabbedPane tabbedPane1;
     private JPanel panelSalida;
+    private JTextField txtCampoIdentificador;
+    private JButton btnValidar;
+    private JTable tblTickets;
+    private JTable tblSalidas;
+    private JTextField txtIdManual;
+    private JTextField txtoperador;
+    private JTextField txtMotivo;
+    private JButton btnSalidaManual;
+    private JTextField txtCampoQr;
+    private JButton btnSolicitarPago;
+    private JButton btnProcesarSigueinte;
+    private JTable tblCola;
+    private JTable tblHistorialPagos;
+    private JLabel lblLongitudCola;
+    private JLabel lblEsperaPromedio;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
