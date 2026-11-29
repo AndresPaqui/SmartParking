@@ -12,19 +12,17 @@ import main.java.service.ProcesadorPagos;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import java.awt.BorderLayout;
+import java.awt.Font;
 
 public class Main {
     private static final DateTimeFormatter FORMATO_FECHA =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
     private JPanel principal;
-    private JTabbedPane tabbedPane1;
     private JPanel panelSalida;
     private JTextField txtCampoIdentificador;
     private JButton btnValidar;
@@ -41,6 +39,7 @@ public class Main {
     private JTable tblHistorialPagos;
     private JLabel lblLongitudCola;
     private JLabel lblEsperaPromedio;
+    private JPanel panelPagos;
 
     private ControlSalida controlSalida;
     private DefaultTableModel modeloTickets;
@@ -65,6 +64,20 @@ public class Main {
         modeloHistorialPagos = crearModeloNoEditable("ID Pago", "Ticket", "Monto", "Estado", "Intentos");
         tblCola.setModel(modeloCola);
         tblHistorialPagos.setModel(modeloHistorialPagos);
+        // Tema visual
+
+        Tema.estilizarCampo(txtCampoIdentificador);
+        Tema.estilizarCampo(txtIdManual);
+        Tema.estilizarCampo(txtOperador);
+        Tema.estilizarCampo(txtMotivo);
+        Tema.estilizarCampo(txtCampoQr);
+        Tema.estilizarEtiqueta(lblLongitudCola);
+        Tema.estilizarEtiqueta(lblEsperaPromedio);
+        Tema.estilizarTabla(tblTickets);
+        Tema.estilizarTabla(tblSalidas);
+        Tema.estilizarTabla(tblCola);
+        Tema.estilizarTabla(tblHistorialPagos);
+        Tema.aplicarFondoRecursivo(principal);
 
         btnValidar.addActionListener(evento -> {
             try {
@@ -197,7 +210,26 @@ public class Main {
             Main ventanaPrincipal = new Main();
             JFrame ventana = new JFrame("Smart Parking");
             ventana.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            ventana.setContentPane(ventanaPrincipal.principal);
+            JLabel titulo = new JLabel("Smart Parking");
+            titulo.setFont(new Font("Arial", Font.BOLD, 18));
+            titulo.setForeground(Tema.TEXTO);
+            titulo.setBorder(BorderFactory.createEmptyBorder(14, 18, 4, 18));
+
+            JLabel subtitulo = new JLabel("Control de salidas y pagos QR");
+            subtitulo.setFont(new Font("Arial", Font.PLAIN, 12));
+            subtitulo.setForeground(Tema.TEXTO_SUAVE);
+            subtitulo.setBorder(BorderFactory.createEmptyBorder(0, 18, 10, 18));
+
+            JPanel encabezado = new JPanel(new BorderLayout());
+            encabezado.add(titulo, BorderLayout.NORTH);
+            encabezado.add(subtitulo, BorderLayout.SOUTH);
+            Tema.aplicarFondo(encabezado);
+
+            JPanel raiz = new JPanel(new BorderLayout());
+            raiz.add(encabezado, BorderLayout.NORTH);
+            raiz.add(ventanaPrincipal.principal, BorderLayout.CENTER);
+            Tema.aplicarFondo(raiz);
+            ventana.setContentPane(raiz);
             ventana.setMinimumSize(new Dimension(1000, 650));
             ventana.pack();
             ventana.setLocationRelativeTo(null);
@@ -235,4 +267,15 @@ public class Main {
         JOptionPane.showMessageDialog(panel, mensaje,
                 "No se pudo procesar la salida", JOptionPane.ERROR_MESSAGE);
     }
+
+    private void createUIComponents() {
+        panelSalida = new PanelTarjeta();
+        panelPagos = new PanelTarjeta();
+        btnValidar = new BotonRedondeado("VALIDAR SALIDA");
+        btnSalidaManual = new BotonRedondeado("REGISTRAR SALIDA MANUAL");
+        btnSolicitarPago = new BotonRedondeado("SOLICITAR PAGO");
+        btnProcesarSiguiente = new BotonRedondeado("PROCESAR SIGUIENTE");
+    }
+
+
 }
