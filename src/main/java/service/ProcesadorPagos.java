@@ -27,6 +27,7 @@ public class ProcesadorPagos {
     private final List<Pago> historialPagos = new ArrayList<>();
     private final Set<String> ticketsEnCola = new HashSet<>();
     private final HashMap<String, Ticket> ticketsPorQR = new HashMap<>();
+    private final HashMap<String, Ticket> ticketsPorPlaca = new HashMap<>();
     private final ConfiguracionSistema config;
     private final Random random;
     private int contadorPagos = 0;
@@ -47,19 +48,21 @@ public class ProcesadorPagos {
             if (ticket.getCodigoQR() != null) {
                 ticketsPorQR.put(ticket.getCodigoQR(), ticket);
             }
+            if (ticket.getPlaca() != null) {
+                ticketsPorPlaca.put(ticket.getPlaca(), ticket);
+            }
         }
     }
 
-    public synchronized Pago solicitarPago(String codigoQR) {
-        if (codigoQR == null || codigoQR.isBlank()) {
-            throw new IllegalArgumentException("Ingrese un código QR para solicitar el pago.");
+    public synchronized Pago solicitarPago(String codigoQROPlaca) {
+        if (codigoQROPlaca == null || codigoQROPlaca.isBlank()) {
+            throw new IllegalArgumentException("Ingrese un código QR o una placa para solicitar el pago.");
         }
-        String qr = codigoQR.trim();
-
-        Ticket ticket = ticketsPorQR.get(qr);   // [NUEVO]
+        String identificador = codigoQROPlaca.trim();
+        Ticket ticket = buscarTicket(identificador);
 
         if (ticket == null) {
-            throw new IllegalArgumentException("No existe un ticket activo con el código QR " + qr + ".");
+            throw new IllegalArgumentException("No existe un ticket activo con el código QR o placa " + identificador + ".");
         }
         if (ticket.getEstado() != EstadoTicket.ACTIVO) {
             throw new IllegalStateException("El ticket " + ticket.getId() + " no está activo (estado: "
@@ -69,8 +72,7 @@ public class ProcesadorPagos {
             throw new IllegalStateException("El ticket " + ticket.getId() + " ya tiene un pago pendiente en la cola.");
         }
 
-        double monto = calcularMonto(ticket, LocalDateTime.now());   // [NUEVO]
-
+        double monto = calcularMonto(ticket, LocalDateTime.now());
         Pago pago = new Pago(String.format("PAG-%04d", ++contadorPagos), ticket, monto);
         colaPagos.offer(pago);
         ticketsEnCola.add(ticket.getId());
@@ -164,5 +166,9 @@ public class ProcesadorPagos {
         long minutos = Duration.between(ticket.getHoraIngreso(), ahora).toMinutes();
         long fracciones = (long) Math.ceil(minutos / (double) config.getMinutosFraccion());
         return fracciones * config.getTarifaPorFraccion();
+    }
+    private Ticket buscarTicket(String identificador) {
+        Ticket ticket = ticketsPorQR.get(identificador);
+        return ticket != null ? ticket : ticketsPorPlaca.get(identificador);
     }
 }
