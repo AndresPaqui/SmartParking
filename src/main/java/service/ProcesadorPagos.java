@@ -72,7 +72,7 @@ public class ProcesadorPagos {
             throw new IllegalStateException("El ticket " + ticket.getId() + " ya tiene un pago pendiente en la cola.");
         }
 
-        double monto = calcularMonto(ticket, LocalDateTime.now());
+        double monto = Math.max(calcularMonto(ticket, LocalDateTime.now()), ticket.getMonto());
         Pago pago = new Pago(String.format("PAG-%04d", ++contadorPagos), ticket, monto);
         colaPagos.offer(pago);
         ticketsEnCola.add(ticket.getId());
@@ -164,7 +164,7 @@ public class ProcesadorPagos {
 
     private double calcularMonto(Ticket ticket, LocalDateTime ahora) {
         long minutos = Duration.between(ticket.getHoraIngreso(), ahora).toMinutes();
-        long fracciones = (long) Math.ceil(minutos / (double) config.getMinutosFraccion());
+        long fracciones = Math.max(1, (long) Math.ceil(minutos / (double) config.getMinutosFraccion()));
         return fracciones * config.getTarifaPorFraccion();
     }
     private Ticket buscarTicket(String identificador) {

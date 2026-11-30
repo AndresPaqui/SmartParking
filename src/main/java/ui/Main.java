@@ -40,6 +40,7 @@ public class Main {
     private JLabel lblLongitudCola;
     private JLabel lblEsperaPromedio;
     private JPanel panelPagos;
+    private JTabbedPane tbnPane1;
 
     private ControlSalida controlSalida;
     private DefaultTableModel modeloTickets;
@@ -163,6 +164,11 @@ public class Main {
             }
             actualizarTablasPagos();
         });
+        tbnPane1.addChangeListener(evento -> {
+            actualizarTablas(controlSalida, modeloTickets, modeloSalidas);
+            actualizarTablasPagos();
+        });
+
 
         actualizarTablas(controlSalida, modeloTickets, modeloSalidas);
         actualizarTablasPagos();   // [M3 · 100% mío]
