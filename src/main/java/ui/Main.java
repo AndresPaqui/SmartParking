@@ -151,9 +151,18 @@ public class Main {
             actualizarTablasPagos();
         });
 
+        // Al cambiar de pestaña se refrescan ambas vistas (lo pagado en M3 se ve en M4)
+        tabbedPane1.addChangeListener(evento -> {
+            actualizarTablas(controlSalida, modeloTickets, modeloSalidas);
+            actualizarTablasPagos();
+        });
+
         actualizarTablas(controlSalida, modeloTickets, modeloSalidas);
         actualizarTablasPagos();   // [M3 · 100% mío]
     }
+
+
+
 
     private void actualizarTablasPagos() {
         modeloCola.setRowCount(0);
