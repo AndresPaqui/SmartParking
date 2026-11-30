@@ -158,7 +158,7 @@ public class Main {
         });
 
         actualizarTablas(controlSalida, modeloTickets, modeloSalidas);
-        actualizarTablasPagos();   // [M3 · 100% mío]
+        actualizarTablasPagos();   
     }
 
 
